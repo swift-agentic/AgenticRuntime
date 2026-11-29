@@ -12,6 +12,14 @@ public protocol GovernedToolExecuting: Sendable {
         input: JSONValue
     ) async throws -> ToolExecution.Result
 
+    /// With `deferrable`, a call the approval handler defers may be stored as an intent
+    /// and thrown as `ProgramToolDeferral`; without it, a deferral suspends.
+    func execute(
+        _ identifier: ToolIdentifier,
+        input: JSONValue,
+        deferrable: Bool
+    ) async throws -> ToolExecution.Result
+
     func resume(
         pendingApproval: PendingApproval,
         decision: ApprovalDecision
@@ -19,6 +27,15 @@ public protocol GovernedToolExecuting: Sendable {
 }
 
 public extension GovernedToolExecuting {
+    /// Executors that cannot store intents treat every call as not deferrable.
+    func execute(
+        _ identifier: ToolIdentifier,
+        input: JSONValue,
+        deferrable _: Bool
+    ) async throws -> ToolExecution.Result {
+        try await execute(identifier, input: input)
+    }
+
     func resume(
         pendingApproval: PendingApproval,
         decision _: ApprovalDecision

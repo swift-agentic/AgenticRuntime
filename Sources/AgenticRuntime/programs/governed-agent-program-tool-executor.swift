@@ -1,4 +1,5 @@
 import Agentic
+import AgenticIntents
 import Foundation
 import Primitives
 
@@ -76,21 +77,104 @@ public struct GovernedProgramToolExecutor:
         _ identifier: ToolIdentifier,
         input: JSONValue
     ) async throws -> ToolExecution.Result {
+        try await execute(
+            identifier,
+            input: input,
+            deferrable: false
+        )
+    }
+
+    /// A deferrable call the approval handler defers is stored as an intent, when the
+    /// host installed an `Intents.Manager` and the call prepares an operation, and thrown
+    /// as `ProgramToolDeferral`. Otherwise a deferral suspends the program like a pending
+    /// approval, so it never lets a call skip review.
+    public func execute(
+        _ identifier: ToolIdentifier,
+        input: JSONValue,
+        deferrable: Bool
+    ) async throws -> ToolExecution.Result {
         let invocation = ToolInvocation(
             id: "program-\(UUID().uuidString)",
             tool: identifier,
             arguments: input
         )
-        let invocationResult = try await tools.invoke(
+        guard deferrable, let approvalHandler else {
+            let invocationResult = try await tools.invoke(
+                invocation,
+                context: context,
+                approvalHandler: approvalHandler
+            )
+
+            return try resolve(
+                invocationResult,
+                identifier: identifier,
+                source: "agent_program"
+            )
+        }
+
+        // Review first without a handler, so the decision is ours to see: the tool
+        // executor folds a deferral into an unresolved review.
+        let reviewed = try await tools.invoke(
             invocation,
             context: context,
-            approvalHandler: approvalHandler
+            approvalHandler: nil
+        )
+        guard case .interrupted(.human_review) = reviewed.outcome else {
+            return try resolve(
+                reviewed,
+                identifier: identifier,
+                source: "agent_program"
+            )
+        }
+        let decision = try await approvalHandler.decide(
+            on: reviewed.review
+        )
+        if case .deferred = decision,
+           let intent = try await deferForReview(reviewed.review)
+        {
+            throw ProgramToolDeferral(
+                tool: identifier,
+                intent: intent.id.raw
+            )
+        }
+
+        let decided = try await tools.invoke(
+            reviewed.review,
+            context: context,
+            approvalHandler: ProgramResolvedApprovalHandler(
+                decision: decision
+            )
         )
 
         return try resolve(
-            invocationResult,
+            decided,
             identifier: identifier,
             source: "agent_program"
+        )
+    }
+
+    /// Stores the reviewed call as an intent; nil without an intent manager or a prepared
+    /// operation, and the caller then suspends instead.
+    private func deferForReview(
+        _ review: ToolInvocation.Review
+    ) async throws -> Intents.Intent? {
+        guard let manager = try? context.require(Intents.Manager.self),
+              let operation = review.preparedOperation
+        else {
+            return nil
+        }
+
+        return try await manager.create(
+            .init(
+                sessionID: (try? context.require(Intents.Scope.self))?.sessionID,
+                invocation: .init(
+                    review: review,
+                    operation: operation
+                ),
+                metadata: [
+                    "source": "agent_program",
+                ]
+            )
         )
     }
 

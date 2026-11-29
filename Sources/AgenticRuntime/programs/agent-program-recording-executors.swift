@@ -245,6 +245,24 @@ struct ProgramRecordingToolExecutor:
         Input: Encodable & Sendable,
         Output: Decodable & Sendable
     {
+        try await execute(
+            identifier,
+            input: input,
+            as: output,
+            deferrable: false
+        )
+    }
+
+    func execute<Input, Output>(
+        _ identifier: ToolIdentifier,
+        input: Input,
+        as output: Output.Type,
+        deferrable: Bool
+    ) async throws -> Output
+    where
+        Input: Encodable & Sendable,
+        Output: Decodable & Sendable
+    {
         let inputValue = try JSONCoding.default.value(input)
         let index = try await trace.reserveIndex()
 
@@ -256,6 +274,10 @@ struct ProgramRecordingToolExecutor:
             if let failure = replayed.replayableToolFailure {
                 await trace.append(replayed)
                 throw failure
+            }
+            if let deferral = replayed.replayableToolDeferral {
+                await trace.append(replayed)
+                throw deferral
             }
 
             guard let replayedOutput = replayed.output,
@@ -296,7 +318,8 @@ struct ProgramRecordingToolExecutor:
             } else {
                 execution = try await executor.execute(
                     identifier,
-                    input: inputValue
+                    input: inputValue,
+                    deferrable: deferrable
                 )
             }
 
@@ -347,6 +370,28 @@ struct ProgramRecordingToolExecutor:
             )
 
             throw signal
+        } catch let deferral as ProgramToolDeferral {
+            let completedAt = Date()
+
+            await trace.append(
+                .init(
+                    index: index,
+                    kind: .tool(identifier),
+                    input: inputValue,
+                    failure: .init(error: deferral),
+                    startedAt: startedAt,
+                    completedAt: completedAt,
+                    durationMilliseconds: agentProgramElapsedMilliseconds(
+                        from: startedAt,
+                        to: completedAt
+                    ),
+                    metadata: [
+                        ProgramStepRecord.deferredIntentKey: deferral.intent,
+                    ]
+                )
+            )
+
+            throw deferral
         } catch let error as ProgramToolFailure {
             let completedAt = Date()
 

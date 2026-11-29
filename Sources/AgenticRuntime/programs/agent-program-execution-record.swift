@@ -249,6 +249,24 @@ extension ProgramStepRecord {
         )
     }
 
+    /// A call stored as an intent for a program that can go on without it: replayed as
+    /// the same deferral, so a resumed program never proposes the call twice.
+    var replayableToolDeferral: ProgramToolDeferral? {
+        guard case .tool(let identifier) = kind,
+              failure?.type == String(reflecting: ProgramToolDeferral.self),
+              let intent = metadata[Self.deferredIntentKey]
+        else {
+            return nil
+        }
+
+        return ProgramToolDeferral(
+            tool: identifier,
+            intent: intent
+        )
+    }
+
+    static let deferredIntentKey = "deferred_intent"
+
     var isReplayableCompletedStep: Bool {
         guard suspension == nil else {
             return false
@@ -260,7 +278,7 @@ extension ProgramStepRecord {
             return true
         }
 
-        return replayableToolFailure != nil
+        return replayableToolFailure != nil || replayableToolDeferral != nil
     }
 }
 
