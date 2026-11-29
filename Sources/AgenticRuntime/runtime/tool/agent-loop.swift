@@ -67,6 +67,7 @@ internal struct AgentLoop: Sendable {
         )
         let capabilityContext = await makeCapabilityContext()
         let programTools = GovernedProgramToolExecutor(
+            scope: .agent(capabilityState),
             registry: await inventory.tools(),
             policy: configuration.toolExecutionPolicy,
             recovery: configuration.recovery,

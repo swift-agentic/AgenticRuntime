@@ -152,6 +152,7 @@ extension AgenticProgramRuntimeFlowTesting {
             services: .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: observeRegistry,
                         policy: .init(
                             autonomyMode: .auto_observe
@@ -204,6 +205,7 @@ extension AgenticProgramRuntimeFlowTesting {
             services: .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: reviewRegistry,
                         policy: .init(
                             autonomyMode: .auto_observe
@@ -277,6 +279,7 @@ extension AgenticProgramRuntimeFlowTesting {
             services: .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: approvedRegistry,
                         policy: .init(
                             autonomyMode: .auto_observe
@@ -327,6 +330,7 @@ extension AgenticProgramRuntimeFlowTesting {
             services: .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: deniedRegistry,
                         policy: .init(
                             autonomyMode: .auto_observe
@@ -374,6 +378,7 @@ extension AgenticProgramRuntimeFlowTesting {
             services: .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: skippedRegistry,
                         policy: .init(
                             autonomyMode: .auto_observe
@@ -418,6 +423,7 @@ extension AgenticProgramRuntimeFlowTesting {
             )
         }
         let resumedExecutor = GovernedProgramToolExecutor(
+            scope: .host,
             registry: resumedRegistry,
             policy: .init(
                 autonomyMode: .auto_observe
@@ -470,6 +476,83 @@ extension AgenticProgramRuntimeFlowTesting {
             resumedCount,
             1,
             "approved Program resume executes the pending tool exactly once"
+        )
+
+        // An agent's program reaches only the agent's available tools.
+        let scopedProbe = GovernedProgramToolProbe()
+        let scopedRegistry = try ToolRegistry {
+            GovernedObserveProgramTool(
+                probe: scopedProbe
+            )
+        }
+        let observeTool = GovernedObserveProgramTool.definition.identifier
+        let withoutTool = AgentCapabilityState(
+            installed: .init(tools: [observeTool]),
+            available: .init(tools: []),
+            visible: .init(tools: [])
+        )
+        let refused = try await ProgramExecutor(
+            services: .init(
+                program: .init(
+                    tools: GovernedProgramToolExecutor(
+                        scope: .agent(withoutTool),
+                        registry: scopedRegistry,
+                        policy: .init(
+                            autonomyMode: .auto_observe
+                        )
+                    )
+                )
+            )
+        ).execute(
+            GovernedProgram(),
+            input: .init(
+                value: "observe"
+            )
+        )
+        let refusedCount = await scopedProbe.count()
+        try Expect.equal(
+            refused.record.outcome == .succeeded,
+            false,
+            "a tool outside the agent's available set does not run"
+        )
+        try Expect.equal(
+            refusedCount,
+            0,
+            "the refused tool never executes"
+        )
+        try Expect.equal(
+            refused.record.steps.first?.metadata["unavailable_tool"],
+            observeTool.rawValue,
+            "the refusal is recorded so a resumed program replays it"
+        )
+
+        let withTool = AgentCapabilityState(
+            installed: .init(tools: [observeTool]),
+            available: .init(tools: [observeTool]),
+            visible: .init(tools: [])
+        )
+        let allowed = try await ProgramExecutor(
+            services: .init(
+                program: .init(
+                    tools: GovernedProgramToolExecutor(
+                        scope: .agent(withTool),
+                        registry: scopedRegistry,
+                        policy: .init(
+                            autonomyMode: .auto_observe
+                        )
+                    )
+                )
+            )
+        ).execute(
+            GovernedProgram(),
+            input: .init(
+                value: "observe"
+            )
+        )
+        try Expect.equal(
+            allowed.record.outcome,
+            .succeeded,
+            "an available tool runs, visible or not"
         )
 
         return [

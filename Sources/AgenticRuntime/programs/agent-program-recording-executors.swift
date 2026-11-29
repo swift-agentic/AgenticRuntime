@@ -279,6 +279,10 @@ struct ProgramRecordingToolExecutor:
                 await trace.append(replayed)
                 throw deferral
             }
+            if let refusal = replayed.replayableAvailabilityRefusal {
+                await trace.append(replayed)
+                throw refusal
+            }
 
             guard let replayedOutput = replayed.output,
                   replayed.failure == nil
@@ -392,6 +396,28 @@ struct ProgramRecordingToolExecutor:
             )
 
             throw deferral
+        } catch ProgramContextError.toolNotAvailable(let refused) {
+            let completedAt = Date()
+
+            await trace.append(
+                .init(
+                    index: index,
+                    kind: .tool(identifier),
+                    input: inputValue,
+                    failure: .init(error: ProgramContextError.toolNotAvailable(refused)),
+                    startedAt: startedAt,
+                    completedAt: completedAt,
+                    durationMilliseconds: agentProgramElapsedMilliseconds(
+                        from: startedAt,
+                        to: completedAt
+                    ),
+                    metadata: [
+                        ProgramStepRecord.unavailableToolKey: refused.rawValue,
+                    ]
+                )
+            )
+
+            throw ProgramContextError.toolNotAvailable(refused)
         } catch let error as ProgramToolFailure {
             let completedAt = Date()
 

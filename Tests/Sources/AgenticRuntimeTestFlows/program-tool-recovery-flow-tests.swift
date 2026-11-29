@@ -318,6 +318,7 @@ private func runProgramToolRecovery(
         tool
     }
     let executor = GovernedProgramToolExecutor(
+        scope: .host,
         registry: registry,
         policy: ToolExecutionPolicy(
             autonomyMode: .auto_bounded_mutate
@@ -357,6 +358,7 @@ private func runProgramToolResumeRecovery()
         tool
     }
     let executor = GovernedProgramToolExecutor(
+        scope: .host,
         registry: registry,
         policy: ToolExecutionPolicy(
             autonomyMode: .auto_observe
@@ -501,6 +503,7 @@ private func runRecordedProgramToolRecovery(
         tool
     }
     let executor = GovernedProgramToolExecutor(
+        scope: .host,
         registry: registry,
         policy: ToolExecutionPolicy(
             autonomyMode: .auto_bounded_mutate

@@ -267,6 +267,19 @@ extension ProgramStepRecord {
 
     static let deferredIntentKey = "deferred_intent"
 
+    /// A call refused because the tool is not available to the agent: replayed as the same
+    /// refusal, so a resumed program sees what it saw.
+    var replayableAvailabilityRefusal: ProgramContextError? {
+        guard case .tool(let identifier) = kind,
+              metadata[Self.unavailableToolKey] == identifier.rawValue
+        else {
+            return nil
+        }
+        return .toolNotAvailable(identifier)
+    }
+
+    static let unavailableToolKey = "unavailable_tool"
+
     var isReplayableCompletedStep: Bool {
         guard suspension == nil else {
             return false
@@ -278,7 +291,9 @@ extension ProgramStepRecord {
             return true
         }
 
-        return replayableToolFailure != nil || replayableToolDeferral != nil
+        return replayableToolFailure != nil
+            || replayableToolDeferral != nil
+            || replayableAvailabilityRefusal != nil
     }
 }
 

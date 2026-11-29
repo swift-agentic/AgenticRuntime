@@ -203,6 +203,7 @@ extension AgenticProgramRuntimeFlowTesting {
             services: .init(
                 program: .init(
                     tools: GovernedProgramToolExecutor(
+                        scope: .host,
                         registry: registry,
                         policy: .init(
                             autonomyMode: .auto_observe

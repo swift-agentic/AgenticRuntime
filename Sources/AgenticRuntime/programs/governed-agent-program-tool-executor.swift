@@ -30,6 +30,24 @@ public enum ProgramToolGovernanceError:
     }
 }
 
+/// Whose reach a program's tool calls have. Every construction states it, so no program
+/// ever gets more than it was meant to by a missing value.
+public enum ProgramToolScope: Sendable {
+    /// A program an agent runs (the model invoked it): only the tools in the agent's
+    /// `available` set, read live at each call.
+    case agent(any AgentCapabilityObserving)
+    /// A program the person runs (the host, `agentic loa run`): anything installed.
+    case host
+
+    /// Refuses a tool outside the scope with `ProgramContextError.toolNotAvailable`.
+    func check(_ identifier: ToolIdentifier) async throws {
+        guard case .agent(let capabilities) = self else { return }
+        guard await capabilities.snapshot().available.tools.contains(identifier) else {
+            throw ProgramContextError.toolNotAvailable(identifier)
+        }
+    }
+}
+
 /// Bridges an authored Program tool request into AgenticExecution's
 /// canonical governed invocation path.
 ///
@@ -41,11 +59,13 @@ public struct GovernedProgramToolExecutor:
     GovernedToolExecuting,
     Sendable
 {
+    public let scope: ProgramToolScope
     public let tools: ToolExecutor
     public let context: CapabilityContext
     public let approvalHandler: (any ToolApprovalHandler)?
 
     public init(
+        scope: ProgramToolScope,
         registry: ToolRegistry,
         policy: ToolExecutionPolicy,
         recovery: Recovery.Policy? = nil,
@@ -53,6 +73,7 @@ public struct GovernedProgramToolExecutor:
         approvalHandler: (any ToolApprovalHandler)? = nil
     ) {
         self.init(
+            scope: scope,
             tools: ToolExecutor(
                 registry: registry,
                 policy: policy,
@@ -64,10 +85,12 @@ public struct GovernedProgramToolExecutor:
     }
 
     public init(
+        scope: ProgramToolScope,
         tools: ToolExecutor,
         context: CapabilityContext = .init(),
         approvalHandler: (any ToolApprovalHandler)? = nil
     ) {
+        self.scope = scope
         self.tools = tools
         self.context = context
         self.approvalHandler = approvalHandler
@@ -93,6 +116,9 @@ public struct GovernedProgramToolExecutor:
         input: JSONValue,
         deferrable: Bool
     ) async throws -> ToolExecution.Result {
+        // Before review, so nothing outside the scope is ever previewed, approved or
+        // stored as an intent.
+        try await scope.check(identifier)
         let invocation = ToolInvocation(
             id: "program-\(UUID().uuidString)",
             tool: identifier,
@@ -209,6 +235,8 @@ public struct GovernedProgramToolExecutor:
             )
 
         case .approved:
+            // Availability may have changed while the approval waited.
+            try await scope.check(identifier)
             let invocation = ToolInvocation(
                 id: pendingApproval.functionCall.id,
                 tool: ToolIdentifier(pendingApproval.functionCall.name),

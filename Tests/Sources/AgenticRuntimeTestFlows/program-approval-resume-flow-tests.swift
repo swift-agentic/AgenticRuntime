@@ -730,6 +730,7 @@ private func programReplayRunner(
                     probe: probe
                 ),
                 tools: GovernedProgramToolExecutor(
+                    scope: .host,
                     registry: registry,
                     policy: .init(
                         autonomyMode: .auto_observe
