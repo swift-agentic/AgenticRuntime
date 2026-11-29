@@ -110,13 +110,23 @@ public extension AgenticRuntime {
 
         let installedCapabilities = installed.capabilities
 
-        // Provider function/tool projection currently supports Tool definitions.
-        // Programs, Inferences, and Agents become non-empty here when their
-        // generalized model-call projection is implemented.
+        // What the model projection can expose: every model-facing tool and every
+        // installed program, inference and agent with a binding to project
+        // (`InstalledCapabilities.projectionEntry`). Which of them an agent's model
+        // sees is per agent: `visible` (declared) and `available` (callable by name).
         let modelCallableCapabilities = AgentCapabilitySet(
             tools: tools.modelFacingDefinitions.map(
                 \.identifier
-            )
+            ),
+            programs: installedCapabilities.programs.filter {
+                installed.program($0) != nil
+            },
+            inferences: installedCapabilities.inferences.filter {
+                installed.inference($0) != nil
+            },
+            agents: installedCapabilities.agents.filter {
+                installed.agentBinding($0) != nil
+            }
         )
 
         let agentDiagnostics = try agents.definitions.map { definition in

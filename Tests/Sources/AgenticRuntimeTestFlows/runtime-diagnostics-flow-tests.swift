@@ -101,13 +101,17 @@ extension AgenticProgramRuntimeFlowTesting {
         )
         try Expect.equal(
             diagnostics.modelCallable.programs,
-            [],
-            "Programs are not reported model-callable before Program projection exists"
+            [
+                RuntimeDiagnosticsProgramFixture.definition.identifier,
+            ],
+            "installed Programs are model-callable through the projection"
         )
         try Expect.equal(
             diagnostics.modelCallable.agents,
-            [],
-            "Agents are not reported model-callable before delegation projection exists"
+            [
+                RuntimeDiagnosticsAgentFixture.definition.identifier,
+            ],
+            "installed Agents are model-callable through the projection"
         )
         try Expect.equal(
             agent.available.programs,
@@ -127,15 +131,15 @@ extension AgenticProgramRuntimeFlowTesting {
             diagnostics.warnings.contains(
                 .programs_not_model_callable
             ),
-            true,
-            "diagnostics surface installed Programs that are not yet model-callable"
+            false,
+            "no warning while installed Programs can be projected"
         )
         try Expect.equal(
             diagnostics.warnings.contains(
                 .agents_not_model_callable
             ),
-            true,
-            "diagnostics surface installed Agents that are not yet model-callable"
+            false,
+            "no warning while installed Agents can be projected"
         )
 
         return [
