@@ -49,7 +49,12 @@ extension AgentLoop {
             refresh: compacted,
             in: &checkpoint
         )
-        let projection = try await inventory.modelProjection(declared: declared)
+        // Through entry points, nothing but the declared is callable: a native call to
+        // anything else is refused by the dispatcher, as for any undeclared name.
+        let projection = try await inventory.modelProjection(
+            declared: declared,
+            callableBeyondDeclared: configuration.exposure.route != .through
+        )
         let full = try await modelCapabilityDefinitions(for: projection)
         let tools = full.map { tool in
             schemas == .core && tool.identifier != Self.inspector ? tool.core : tool

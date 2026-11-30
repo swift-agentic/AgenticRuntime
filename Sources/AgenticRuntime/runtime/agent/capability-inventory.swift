@@ -47,13 +47,14 @@ public actor CapabilityInventory {
     /// with the inventory read; no second registry of model functions is
     /// maintained.
     public func modelProjection(
-        declared: [CapabilityReference]? = nil
+        declared: [CapabilityReference]? = nil,
+        callableBeyondDeclared: Bool = true
     ) async throws -> ModelCapabilityProjection {
         let snapshot = await state.snapshot()
         return try entries.modelProjection(
             declared: try declared?.filter { $0.isVisible(in: snapshot.installed) }
                 ?? entries.modelProjection(visible: snapshot.visible).entries.map(\.target),
-            callable: snapshot.available
+            callable: callableBeyondDeclared ? snapshot.available : .init()
         )
     }
 

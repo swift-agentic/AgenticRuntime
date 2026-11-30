@@ -24,6 +24,9 @@ public extension AgentExecutor {
         /// (a conversation's opening, or a refresh the host chose), or a
         /// compaction during the run.
         public var declared: [CapabilityReference]?
+        /// How capabilities reach the provider (`AgentCapabilities.exposure`): an Agent's
+        /// own declaration when the runtime realizes it.
+        public var exposure: AgentCapabilityExposure
 
         public init(
             runLimits: AgentRunLimits = .default,
@@ -38,8 +41,10 @@ public extension AgentExecutor {
             responseDelivery: AgentModelResponseDelivery = .buffered,
             streamCheckpointPolicy: AgentStreamCheckpointPolicy = .default,
             grants: AgentCapabilityGrants = .standard,
-            declared: [CapabilityReference]? = nil
+            declared: [CapabilityReference]? = nil,
+            exposure: AgentCapabilityExposure = .native
         ) {
+            self.exposure = exposure
             self.runLimits = runLimits
             self.contextMode = contextMode
             self.contextPolicy = contextPolicy
@@ -59,7 +64,7 @@ public extension AgentExecutor {
             case runLimits, contextMode, contextPolicy, appendToolResultsAsMessages
             case autonomyMode, executionLimits, recovery, historyPersistenceMode
             case compactionStrategy, responseDelivery, streamCheckpointPolicy
-            case grants, declared
+            case grants, declared, exposure
         }
 
         public init(from decoder: any Decoder) throws {
@@ -77,7 +82,8 @@ public extension AgentExecutor {
                 responseDelivery: try container.decode(AgentModelResponseDelivery.self, forKey: .responseDelivery),
                 streamCheckpointPolicy: try container.decode(AgentStreamCheckpointPolicy.self, forKey: .streamCheckpointPolicy),
                 grants: try container.decodeIfPresent(AgentCapabilityGrants.self, forKey: .grants) ?? .standard,
-                declared: try container.decodeIfPresent([CapabilityReference].self, forKey: .declared)
+                declared: try container.decodeIfPresent([CapabilityReference].self, forKey: .declared),
+                exposure: try container.decodeIfPresent(AgentCapabilityExposure.self, forKey: .exposure) ?? .native
             )
         }
 

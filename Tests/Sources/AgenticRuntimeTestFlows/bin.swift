@@ -245,6 +245,12 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
                 .runRuntimeDiagnostics()
         },
         TestFlow(
+            "capability-exposure",
+            tags: ["agentic-runtime", "capabilities", "exposure", "projection"]
+        ) {
+            try await AgenticProgramRuntimeFlowTesting.runCapabilityExposure()
+        },
+        TestFlow(
             "agent-delegation-admission",
             tags: ["agentic-runtime", "delegation", "lineage", "authority", "limits"]
         ) {

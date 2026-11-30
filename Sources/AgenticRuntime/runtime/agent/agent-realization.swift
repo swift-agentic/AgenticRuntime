@@ -58,6 +58,11 @@ public struct AgentRealization:
         definition.capabilities.grants
     }
 
+    /// How the capabilities reach the provider.
+    public var exposure: AgentCapabilityExposure {
+        definition.capabilities.exposure
+    }
+
     public func makeCapabilityState() -> AgentCapabilityState {
         AgentCapabilityState(
             installed: installed,
@@ -89,13 +94,16 @@ extension AgentRealization {
         // Grants (the owner's context, discovery, readers) are added by the
         // loop before the first request, not here.
         let bounded = requestedAvailable.intersecting(installed.capabilities)
+        // An exposure's entry points are available and visible: they reach only what
+        // the agent may (a program's tool calls are scoped to `available`).
+        let entries = definition.capabilities.exposure.entrySet.intersecting(installed.capabilities)
         let available = AgentCapabilitySet(
             tools: bounded.tools,
             programs: bounded.programs,
             inferences: bounded.inferences,
             agents: bounded.agents.filter(delegable.contains)
-        )
-        let visible = requestedVisible.intersecting(available)
+        ).union(entries)
+        let visible = requestedVisible.intersecting(available).union(entries)
         return .init(
             definition: definition,
             requestedAvailable: requestedAvailable,

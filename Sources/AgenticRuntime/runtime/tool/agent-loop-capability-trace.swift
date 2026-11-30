@@ -66,6 +66,22 @@ extension AgentLoop {
         )
     }
 
+    /// What the exposure declares in place of the visible set: only the entry points
+    /// (`through`), or the visible set and the entry points (`alongside`).
+    func exposed(_ visible: [CapabilityReference]) async -> [CapabilityReference] {
+        let exposure = configuration.exposure
+        let installed = Set(await capabilityState.snapshot().installed.references)
+        let entries = exposure.entries.filter(installed.contains)
+        switch exposure.route {
+        case .native:
+            return visible
+        case .through:
+            return entries
+        case .alongside:
+            return visible + entries.filter { !visible.contains($0) }
+        }
+    }
+
     /// The capabilities this request declares to the provider, in order.
     /// The tool definitions come first in the provider's cached prefix, so
     /// they stay as the conversation fixed them: as an earlier run declared
@@ -82,7 +98,7 @@ extension AgentLoop {
         pending: Run.Event.Advertisement.Pending,
         refreshed: Bool
     ) {
-        let visible = try await inventory.visibleDeclarations()
+        let visible = try await exposed(inventory.visibleDeclarations())
         let current = checkpoint.declared ?? configuration.declared
         var declared = current ?? visible
         var refreshed = false
