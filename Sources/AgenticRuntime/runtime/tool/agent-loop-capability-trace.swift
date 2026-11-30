@@ -76,7 +76,15 @@ extension AgentLoop {
         case .native:
             return visible
         case .through:
-            return entries
+            // The entry points, then the grants that stay native, when available.
+            let available = Set(await capabilityState.snapshot().available.references)
+            let native = configuration.grants.granted
+                .filter(Self.nativeGrants.contains)
+                .compactMap(capabilities(of:))
+                .flatMap(\.references)
+                .filter { available.contains($0) && !entries.contains($0) }
+            var seen: Set<CapabilityReference> = []
+            return (entries + native).filter { seen.insert($0).inserted }
         case .alongside:
             return visible + entries.filter { !visible.contains($0) }
         }

@@ -159,6 +159,16 @@ extension AgentLoop {
 
     static let inspector = Capabilities.Tools.Inspect.identifier
 
+    /// Grants that stay native calls when capabilities are reached through entry points:
+    /// plumbing about the conversation itself (reading archived results and compacted
+    /// history, friction notes), not domain work. Everything else, the owner's context
+    /// included, is reached through the entry points.
+    static let nativeGrants: [AgentCapabilityGrant] = [
+        .result_reader,
+        .session_readers,
+        .friction_notes,
+    ]
+
     /// What each grant adds in this run, or nil when its condition does
     /// not hold. Installation bounds it in `applyGrants`.
     func capabilities(
@@ -190,6 +200,8 @@ extension AgentLoop {
         let installed = await capabilityState.snapshot().installed
         var applied: [(AgentCapabilityGrant, AgentCapabilitySet)] = []
         for grant in configuration.grants.granted {
+            // Through entry points, the catalog and the entry points replace discovery.
+            if configuration.exposure.route == .through, grant == .discovery { continue }
             guard let capabilities = capabilities(of: grant)?.intersecting(installed),
                   capabilities != .none
             else { continue }

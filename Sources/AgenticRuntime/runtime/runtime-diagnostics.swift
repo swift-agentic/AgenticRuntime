@@ -23,6 +23,8 @@ public struct AgentRuntimeDiagnostics:
     public let installed: AgentCapabilitySet
     public let available: AgentCapabilitySet
     public let visible: AgentCapabilitySet
+    /// How the agent's capabilities reach the provider.
+    public let exposure: AgentCapabilityExposure
 
     public init(
         identifier: AgentIdentifier,
@@ -30,8 +32,10 @@ public struct AgentRuntimeDiagnostics:
         requestedVisible: AgentCapabilitySet,
         installed: AgentCapabilitySet,
         available: AgentCapabilitySet,
-        visible: AgentCapabilitySet
+        visible: AgentCapabilitySet,
+        exposure: AgentCapabilityExposure = .native
     ) {
+        self.exposure = exposure
         self.identifier = identifier
         self.requestedAvailable = requestedAvailable
         self.requestedVisible = requestedVisible
@@ -199,7 +203,8 @@ public extension AgenticRuntime {
             requestedVisible: realization.requestedVisible,
             installed: realization.installed,
             available: realization.available,
-            visible: realization.visible
+            visible: realization.visible,
+            exposure: realization.exposure
         )
     }
 }
