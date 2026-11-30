@@ -8,6 +8,8 @@ public enum AgenticApplicationComponent:
     case programs([ProgramBinding])
     case inferences([InferenceBinding])
     case adapters([any InferenceAdapter])
+    /// Instructions a domain renders per agent (`Domain.instructionDerivers`).
+    case instructionDerivers([any InstructionDeriving])
     case agents([AgentBinding])
     case launches([ApplicationLaunchEntry])
     case gateways([AgentModelGatewayFactory])

@@ -137,7 +137,15 @@ public func install<DomainType: Domain>(
 
     return install(
         domain.catalog
-    ) + sink.installation
+    ) + sink.installation + derivers(of: domain)
+}
+
+/// A domain's instruction derivers, installed with it.
+func derivers<DomainType: Domain>(
+    of domain: DomainType.Type
+) -> Installation {
+    let derivers = domain.instructionDerivers
+    return derivers.isEmpty ? .none : .init(components: [.instructionDerivers(derivers)])
 }
 
 /// Configuration is scoped to one Domain installation. Replacements suppress
@@ -212,7 +220,7 @@ public func install<DomainType: Domain>(
             references = bindings.map(\.reference)
         case .agents(let bindings):
             references = bindings.map(\.reference)
-        case .catalog, .adapters, .launches, .gateways, .modelProviders, .modelSelection:
+        case .catalog, .adapters, .instructionDerivers, .launches, .gateways, .modelProviders, .modelSelection:
             throw DomainInstallationOverrideError.unsupportedReplacement
         }
         for reference in references {
@@ -228,7 +236,7 @@ public func install<DomainType: Domain>(
 
     let sink = DomainSink(excluded: suppressed)
     domain.installation.install(into: sink)
-    return install(catalog) + sink.installation + overrides.replacing
+    return install(catalog) + sink.installation + derivers(of: domain) + overrides.replacing
 }
 
 public func install<ToolType: Tool>(

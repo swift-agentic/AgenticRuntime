@@ -79,7 +79,7 @@ struct CapabilityFunctionCallResolver: FunctionCallResolver, Sendable {
             }
             let childID = "child:\(parentSessionID.utf8.count):\(parentSessionID):\(call.id.utf8.count):\(call.id)"
             var messages: [Message] = []
-            if let instructions = binding.definition.instructions,
+            if let instructions = try await childInstructions(binding.definition),
                !instructions.isEmpty {
                 messages.append(Message(role: .system, text: instructions))
             }
@@ -263,5 +263,34 @@ struct CapabilityFunctionCallResolver: FunctionCallResolver, Sendable {
             throw RuntimeModelToolAuthorizationError.invalidArguments
         }
         return arguments
+    }
+}
+
+extension CapabilityFunctionCallResolver {
+    /// A delegate's system instructions: its own, then its exposure's, with derived parts
+    /// rendered for the delegate's own available capabilities, not its parent's.
+    func childInstructions(_ definition: AgentDefinition) async throws -> String? {
+        let exposure = definition.capabilities.exposure
+        guard !exposure.instructions.parts.isEmpty
+            || !(definition.instructionSnapshot?.composition?.derived.isEmpty ?? true)
+        else {
+            return definition.instructions
+        }
+        let base = definition.instructionSnapshot.map { $0.composition ?? Instructions($0.content) }
+            ?? definition.instructions.map { Instructions($0) }
+            ?? Instructions([])
+        let composition = base + exposure.instructions
+        guard let inventory = dispatcher.inventory else {
+            return composition.resolved
+        }
+        let installed = await inventory.installedCapabilities()
+        let child = AgentRealization.materialize(definition: definition, installed: installed)
+        let references = Set(child.available.references)
+        let context = CapabilityContext(
+            catalog: installed.catalog,
+            inspections: installed.capabilityInspections().filter { references.contains($0.reference) },
+            services: dispatcher.services.tooling.services
+        )
+        return try await installed.resolve(composition, in: context).resolved
     }
 }

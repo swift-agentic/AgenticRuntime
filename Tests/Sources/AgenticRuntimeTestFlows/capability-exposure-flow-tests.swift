@@ -43,6 +43,16 @@ private enum ExposureThroughAgent: Agent {
     )
 }
 
+/// Renders how many programs the reading agent may call.
+private struct ProgramCountDeriver: InstructionDeriving {
+    var identifier: InstructionIdentifier { .init(rawValue: "fixture.program_count") }
+
+    func instruction(in context: CapabilityContext) async throws -> InstructionDefinition? {
+        let count = context.inspections.filter { $0.kind == "program" }.count
+        return .init(identifier: identifier, content: "programs: \(count)")
+    }
+}
+
 extension AgenticProgramRuntimeFlowTesting {
     static func runCapabilityExposure() async throws -> [TestDiagnostic] {
         let application = Agentic.application("fixture.exposure") {
@@ -69,6 +79,26 @@ extension AgenticProgramRuntimeFlowTesting {
 
         let native = try await inventory.modelProjection(declared: [entry])
         try Expect.equal(native.name(for: other) != nil, true, "natively the rest of available is callable by name")
+
+        // A derived part is rendered for the context that reads it; one nothing renders
+        // is left out.
+        var installed = runtime.installed
+        try installed.install(ProgramCountDeriver())
+        let composition = Instructions([
+            .text("authored"),
+            .derived(.init(rawValue: "fixture.program_count")),
+            .derived(.init(rawValue: "fixture.unknown")),
+        ])
+        let all = try await installed.resolve(
+            composition,
+            in: CapabilityContext(inspections: installed.capabilityInspections())
+        )
+        try Expect.equal(all.resolved, "authored\n\nprograms: 2", "rendered for every program installed")
+        let one = try await installed.resolve(
+            composition,
+            in: CapabilityContext(inspections: installed.capabilityInspections().filter { $0.reference == other })
+        )
+        try Expect.equal(one.resolved, "authored\n\nprograms: 1", "rendered for what this reader may call")
 
         return [.field("exposure", realization.exposure.route.rawValue)]
     }

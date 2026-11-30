@@ -26,6 +26,7 @@ public struct AgenticApplication:
     public let programBindings: [ProgramBinding]
     public let inferenceBindings: [InferenceBinding]
     public let adapterRegistrations: [any InferenceAdapter]
+    public let instructionDerivers: [any InstructionDeriving]
     public let agentBindings: [AgentBinding]
 
     /// Compatibility view for consumers that inspect authored definitions.
@@ -49,6 +50,7 @@ public struct AgenticApplication:
         var programBindings: [ProgramBinding] = []
         var inferenceBindings: [InferenceBinding] = []
         var adapterRegistrations: [any InferenceAdapter] = []
+        var instructionDerivers: [any InstructionDeriving] = []
         var agentBindings: [AgentBinding] = []
         var launchEntries: [ApplicationLaunchEntry] = []
         var gatewayFactories: [AgentModelGatewayFactory] = []
@@ -75,6 +77,9 @@ public struct AgenticApplication:
 
             case .adapters(let registrations):
                 adapterRegistrations.append(contentsOf: registrations)
+
+            case .instructionDerivers(let derivers):
+                instructionDerivers.append(contentsOf: derivers)
 
             case .agents(let bindings):
                 agentBindings.append(contentsOf: bindings)
@@ -107,6 +112,7 @@ public struct AgenticApplication:
         self.programBindings = programBindings
         self.inferenceBindings = inferenceBindings
         self.adapterRegistrations = adapterRegistrations
+        self.instructionDerivers = instructionDerivers
         self.agentBindings = agentBindings
         self.launchEntries = launchEntries
         self.gatewayFactories = gatewayFactories

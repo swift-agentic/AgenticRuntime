@@ -31,6 +31,9 @@ public actor CapabilityInventory {
 
     public var revision: UInt64 { revisionNumber }
     public func tools() -> ToolRegistry { entries.tools }
+
+    /// The installed bindings this inventory reads.
+    func installedCapabilities() -> InstalledCapabilities { entries }
     public func catalog() -> Catalog { entries.catalog }
     /// Inspections of the capabilities this agent may invoke now: installed and available.
     /// What a capability's context carries.
@@ -238,6 +241,7 @@ public enum CapabilityInventoryError: Error, Sendable {
     case duplicateProgram(ProgramIdentifier)
     case duplicateInference(InferenceIdentifier)
     case duplicateAgent(AgentIdentifier)
+    case duplicateInstructionDeriver(InstructionIdentifier)
     case notCapabilityInstallation
 }
 

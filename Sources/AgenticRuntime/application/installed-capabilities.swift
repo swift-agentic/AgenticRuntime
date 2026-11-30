@@ -9,6 +9,7 @@ public struct InstalledCapabilities: Sendable {
     /// Metadata-only declarations; not installed executable capabilities.
     public var instructions: [InstructionDefinition] { catalog.instructions }
     public private(set) var adapters: InferenceAdapterCatalog
+    private var derivers: [InstructionIdentifier: any InstructionDeriving] = [:]
     private var programEntries: [ProgramIdentifier: ProgramBinding]
     private var inferenceEntries: [InferenceIdentifier: InferenceBinding]
     private var agentEntries: [AgentIdentifier: AgentBinding]
@@ -56,6 +57,27 @@ public struct InstalledCapabilities: Sendable {
         }
         for binding in application.agentBindings {
             try install(binding)
+        }
+        for deriver in application.instructionDerivers {
+            try install(deriver)
+        }
+    }
+
+    public mutating func install(_ deriver: any InstructionDeriving) throws {
+        guard derivers[deriver.identifier] == nil else {
+            throw CapabilityInventoryError.duplicateInstructionDeriver(deriver.identifier)
+        }
+        derivers[deriver.identifier] = deriver
+    }
+
+    /// `instructions` with each derived part rendered for `context` (the reading agent's
+    /// capabilities); a part no installed deriver renders is left out.
+    public func resolve(
+        _ instructions: Instructions,
+        in context: CapabilityContext
+    ) async throws -> Instructions {
+        try await instructions.resolving { identifier in
+            try await derivers[identifier]?.instruction(in: context)
         }
     }
 
@@ -294,6 +316,8 @@ public struct InstalledCapabilities: Sendable {
                 for binding in bindings { try candidate.install(binding) }
             case .adapters(let adapters):
                 for adapter in adapters { try candidate.install(adapter) }
+            case .instructionDerivers(let derivers):
+                for deriver in derivers { try candidate.install(deriver) }
             case .launches, .gateways, .modelProviders, .modelSelection:
                 throw CapabilityInventoryError.notCapabilityInstallation
             }

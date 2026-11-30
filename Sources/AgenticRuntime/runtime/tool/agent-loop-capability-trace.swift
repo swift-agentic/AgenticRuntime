@@ -214,11 +214,3 @@ extension AgentLoop {
     }
 }
 
-extension AgentCapabilitySet {
-    var references: [CapabilityReference] {
-        tools.map(CapabilityReference.tool)
-            + programs.map(CapabilityReference.program)
-            + inferences.map(CapabilityReference.inference)
-            + agents.map(CapabilityReference.agent)
-    }
-}
