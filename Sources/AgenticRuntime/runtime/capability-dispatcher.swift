@@ -217,6 +217,11 @@ public struct CapabilityDispatcher: Sendable {
             return .tool(result)
 
         case .program(let identifier, let input, let realization):
+            // A program a model calls knows the calling session (a Loa goal per session).
+            var metadata = services.metadata
+            if case .model = origin, let parentSessionID {
+                metadata[ProgramContext.callerSessionMetadataKey] = parentSessionID
+            }
             if let inventory {
                 guard let program = await inventory.program(identifier) else {
                     throw ProgramExecutionError.bindingUnavailable(identifier)
@@ -225,7 +230,7 @@ public struct CapabilityDispatcher: Sendable {
                     input: input,
                     realization: realization,
                     services: services,
-                    metadata: services.metadata
+                    metadata: metadata
                 ))
             }
             guard let runtime else {
@@ -237,7 +242,7 @@ public struct CapabilityDispatcher: Sendable {
                     input: input,
                     realization: realization,
                     services: services,
-                    metadata: services.metadata
+                    metadata: metadata
                 )
             )
 

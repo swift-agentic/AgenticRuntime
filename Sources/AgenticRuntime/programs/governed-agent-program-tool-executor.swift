@@ -1,7 +1,9 @@
 import Agentic
 import AgenticIntents
 import Foundation
+import Path
 import Primitives
+import Workspace
 
 public enum ProgramToolGovernanceError:
     Error,
@@ -63,6 +65,9 @@ public struct GovernedProgramToolExecutor:
     public let tools: ToolExecutor
     public let context: CapabilityContext
     public let approvalHandler: (any ToolApprovalHandler)?
+    /// Roots added with ask access: a call refused there ends the program call with
+    /// `AccessAsked`, so the run asks the operator, as for a native call.
+    public let askRoots: Set<PathAccessRootIdentifier>
 
     public init(
         scope: ProgramToolScope,
@@ -70,7 +75,8 @@ public struct GovernedProgramToolExecutor:
         policy: ToolExecutionPolicy,
         recovery: Recovery.Policy? = nil,
         context: CapabilityContext = .init(),
-        approvalHandler: (any ToolApprovalHandler)? = nil
+        approvalHandler: (any ToolApprovalHandler)? = nil,
+        askRoots: Set<PathAccessRootIdentifier> = []
     ) {
         self.init(
             scope: scope,
@@ -80,7 +86,8 @@ public struct GovernedProgramToolExecutor:
                 recovery: recovery
             ),
             context: context,
-            approvalHandler: approvalHandler
+            approvalHandler: approvalHandler,
+            askRoots: askRoots
         )
     }
 
@@ -88,12 +95,28 @@ public struct GovernedProgramToolExecutor:
         scope: ProgramToolScope,
         tools: ToolExecutor,
         context: CapabilityContext = .init(),
-        approvalHandler: (any ToolApprovalHandler)? = nil
+        approvalHandler: (any ToolApprovalHandler)? = nil,
+        askRoots: Set<PathAccessRootIdentifier> = []
     ) {
         self.scope = scope
         self.tools = tools
         self.context = context
         self.approvalHandler = approvalHandler
+        self.askRoots = askRoots
+    }
+
+    /// Runs a governed invocation; a refusal on an ask root becomes `AccessAsked`.
+    private func invoke(
+        _ run: () async throws -> ToolInvocation.Result
+    ) async throws -> ToolInvocation.Result {
+        do {
+            return try await run()
+        } catch {
+            if let request = AccessAsked.request(for: error, askRoots: askRoots, workspace: context.workspace) {
+                throw AccessAsked(request: request)
+            }
+            throw error
+        }
     }
 
     public func execute(
@@ -125,11 +148,13 @@ public struct GovernedProgramToolExecutor:
             arguments: input
         )
         guard deferrable, let approvalHandler else {
-            let invocationResult = try await tools.invoke(
-                invocation,
-                context: context,
-                approvalHandler: approvalHandler
-            )
+            let invocationResult = try await invoke {
+                try await tools.invoke(
+                    invocation,
+                    context: context,
+                    approvalHandler: approvalHandler
+                )
+            }
 
             return try resolve(
                 invocationResult,
@@ -140,11 +165,13 @@ public struct GovernedProgramToolExecutor:
 
         // Review first without a handler, so the decision is ours to see: the tool
         // executor folds a deferral into an unresolved review.
-        let reviewed = try await tools.invoke(
-            invocation,
-            context: context,
-            approvalHandler: nil
-        )
+        let reviewed = try await invoke {
+            try await tools.invoke(
+                invocation,
+                context: context,
+                approvalHandler: nil
+            )
+        }
         guard case .interrupted(.human_review) = reviewed.outcome else {
             return try resolve(
                 reviewed,
@@ -164,13 +191,15 @@ public struct GovernedProgramToolExecutor:
             )
         }
 
-        let decided = try await tools.invoke(
-            reviewed.review,
-            context: context,
-            approvalHandler: ProgramResolvedApprovalHandler(
-                decision: decision
+        let decided = try await invoke {
+            try await tools.invoke(
+                reviewed.review,
+                context: context,
+                approvalHandler: ProgramResolvedApprovalHandler(
+                    decision: decision
+                )
             )
-        )
+        }
 
         return try resolve(
             decided,
@@ -253,13 +282,15 @@ public struct GovernedProgramToolExecutor:
                 preparedOperation: pendingApproval.preparedOperation
             )
 
-            let invocationResult = try await tools.invoke(
-                freshReview,
-                context: context,
-                approvalHandler: ProgramResolvedApprovalHandler(
-                    decision: .approved
+            let invocationResult = try await invoke {
+                try await tools.invoke(
+                    freshReview,
+                    context: context,
+                    approvalHandler: ProgramResolvedApprovalHandler(
+                        decision: .approved
+                    )
                 )
-            )
+            }
 
             return try resolve(
                 invocationResult,

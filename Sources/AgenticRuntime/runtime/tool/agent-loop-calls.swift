@@ -294,6 +294,21 @@ extension AgentLoop {
                 checkpoint: &checkpoint
             )
             return .stop(try suspendedResult(from: checkpoint))
+        } catch let asked as AccessAsked {
+            // A program's tool call was refused on an ask root: the operator decides, as
+            // for a native call, and the model calls the program again once granted.
+            suspendToolBatch(
+                for: functionCall,
+                disposition: .suspended_for_workspace_access,
+                on: &checkpoint
+            )
+            return .stop(
+                try await suspendForWorkspaceAccess(
+                    asked.request,
+                    functionCall: functionCall,
+                    checkpoint: &checkpoint
+                )
+            )
         } catch {
             try await appendToolResult(
                 try await makeToolErrorResult(
@@ -575,20 +590,23 @@ extension AgentLoop {
     }
 }
 
-/// A call refused on a root added with ask access, to be asked instead.
+/// A call refused on a root added with ask access, to be asked instead. A program's tool
+/// call throws it too: it ends the program call, and the run suspends for the grant as for
+/// a native call; the model calls the program again once granted.
 struct AccessAsked: Error {
     let request: WorkspaceAccessRequest
-}
 
-extension AgentLoop {
-    /// The grant to ask for when `error` refuses a capability on an ask root.
-    func accessRequest(
-        for error: Error
+    /// The grant to ask for when `error` refuses a capability on an ask root; nil when
+    /// the refusal is final.
+    static func request(
+        for error: Error,
+        askRoots: Set<PathAccessRootIdentifier>,
+        workspace: WorkspaceContext?
     ) -> WorkspaceAccessRequest? {
         let refusal = (error as? ToolExecution.Error)?.underlying ?? error
         guard case .authorization_denied(let root, let path, let capability)? = refusal as? WorkspaceError,
-              tooling.askRoots.contains(root),
-              let entry = tooling.workspace?.roots.first(where: { $0.id == root })
+              askRoots.contains(root),
+              let entry = workspace?.roots.first(where: { $0.id == root })
         else {
             return nil
         }
@@ -601,5 +619,14 @@ extension AgentLoop {
             policyProfile: "workspace",
             durationSeconds: nil
         )
+    }
+}
+
+extension AgentLoop {
+    /// The grant to ask for when `error` refuses a capability on an ask root.
+    func accessRequest(
+        for error: Error
+    ) -> WorkspaceAccessRequest? {
+        AccessAsked.request(for: error, askRoots: tooling.askRoots, workspace: tooling.workspace)
     }
 }

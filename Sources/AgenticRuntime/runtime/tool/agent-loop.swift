@@ -72,7 +72,8 @@ internal struct AgentLoop: Sendable {
             policy: configuration.toolExecutionPolicy,
             recovery: configuration.recovery,
             context: capabilityContext,
-            approvalHandler: tooling.approvalHandler
+            approvalHandler: tooling.approvalHandler,
+            askRoots: tooling.askRoots
         )
         return CapabilityDispatcher(
             inventory: inventory,

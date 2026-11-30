@@ -189,6 +189,9 @@ public struct ProgramExecutor: Sendable {
                 output: output,
                 record: record
             )
+        } catch let asked as AccessAsked {
+            // The run asks the operator for the grant; the model calls the program again.
+            throw asked
         } catch let signal as ProgramInterruptionSignal {
             return await interruptedExecution(signal.request)
         } catch let signal as ProgramSuspensionSignal {
