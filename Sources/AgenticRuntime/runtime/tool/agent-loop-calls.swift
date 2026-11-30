@@ -286,7 +286,7 @@ extension AgentLoop {
                 for: functionCall,
                 disposition: result.isError ? .failed_execution : .executed,
                 to: &checkpoint,
-                summary: "semantic capability invoked"
+                summary: Self.capabilitySummary(result, name: functionCall.name)
             )
         } catch let suspension as RuntimeDelegatedChildSuspension {
             try await mirrorDelegatedSuspension(
@@ -310,6 +310,28 @@ extension AgentLoop {
 
         try await saveCheckpoint(&checkpoint)
         return .next
+    }
+
+    /// One line for the run log: `loa_program_run: failed: <message>`. A program's own
+    /// `status` and `message` when its output has them, else its outcome.
+    static func capabilitySummary(
+        _ response: FunctionCall.Response,
+        name: String
+    ) -> String {
+        guard case .object(let record) = response.output else {
+            return "\(name): \(response.isError ? "failed" : "completed")"
+        }
+        func string(_ value: JSONValue?) -> String? {
+            if case .string(let text)? = value { text } else { nil }
+        }
+        var status = string(record["outcome"]) ?? (response.isError ? "failed" : "completed")
+        var message = string((record["failure"]).flatMap { if case .object(let f) = $0 { f["message"] } else { nil } })
+        if case .object(let output)? = record["output"] {
+            status = string(output["status"]) ?? status
+            message = string(output["message"]) ?? message
+        }
+        let line = message.map { "\(status): \($0)" } ?? status
+        return "\(name): \(line.count > 200 ? String(line.prefix(200)) + "…" : line)"
     }
 
     /// Parses an advertised, still-available tool call. A failure is answered

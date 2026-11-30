@@ -154,10 +154,12 @@ struct CapabilityFunctionCallResolver: FunctionCallResolver, Sendable {
         case .tool(let result):
             response = result
         case .program(let record):
+            // The log keeps the record; the model reads the program's output.
             response = FunctionCall.Response(
                 call: call.reference,
                 output: try JSONCoding.default.value(record),
-                isError: record.outcome != .succeeded
+                isError: record.outcome != .succeeded,
+                text: record.modelText
             )
         case .inference(let result):
             response = FunctionCall.Response(
@@ -288,6 +290,11 @@ extension CapabilityFunctionCallResolver {
         let references = Set(child.available.references)
         let context = CapabilityContext(
             catalog: installed.catalog,
+            capabilities: AgentCapabilityState(
+                installed: installed.capabilities,
+                available: child.available,
+                visible: child.visible
+            ),
             inspections: installed.capabilityInspections().filter { references.contains($0.reference) },
             services: dispatcher.services.tooling.services
         )

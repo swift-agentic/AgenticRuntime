@@ -28,6 +28,66 @@ public enum ProgramStepKind:
     case program(ProgramIdentifier)
 }
 
+/// A step kind is one key: `{"tool":"io_tool_find"}`, `{"program":"…"}`,
+/// `{"inference":{"site":…,"inference":…}}`, `{"user_input":true}`.
+extension ProgramStepKind {
+    private enum Kind: String, CodingKey {
+        case inference, tool, user_input, program
+    }
+
+    private enum InferenceKey: String, CodingKey {
+        case site, inference
+    }
+
+    /// Records written before the named form: `{"tool":{"_0":"io_tool_find"}}`.
+    private enum Positional: String, CodingKey {
+        case _0
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: Kind.self)
+        guard let kind = container.allKeys.first, container.allKeys.count == 1 else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "A program step kind is one key: inference, tool, user_input or program.")
+            )
+        }
+        func identifier() throws -> String {
+            if let named = try? container.decode(String.self, forKey: kind) { return named }
+            return try container.nestedContainer(keyedBy: Positional.self, forKey: kind).decode(String.self, forKey: ._0)
+        }
+        switch kind {
+        case .inference:
+            let fields = try container.nestedContainer(keyedBy: InferenceKey.self, forKey: .inference)
+            self = .inference(
+                site: try fields.decode(InferenceSiteIdentifier.self, forKey: .site),
+                inference: try fields.decode(InferenceIdentifier.self, forKey: .inference)
+            )
+        case .tool:
+            self = .tool(ToolIdentifier(rawValue: try identifier()))
+        case .user_input:
+            self = .user_input
+        case .program:
+            self = .program(ProgramIdentifier(rawValue: try identifier()))
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: Kind.self)
+        switch self {
+        case .inference(let site, let inference):
+            var fields = container.nestedContainer(keyedBy: InferenceKey.self, forKey: .inference)
+            try fields.encode(site, forKey: .site)
+            try fields.encode(inference, forKey: .inference)
+        case .tool(let identifier):
+            try container.encode(identifier.rawValue, forKey: .tool)
+        case .user_input:
+            try container.encode(true, forKey: .user_input)
+        case .program(let identifier):
+            try container.encode(identifier.rawValue, forKey: .program)
+        }
+    }
+}
+
 public struct ProgramFailureRecord:
     Sendable,
     Codable,
@@ -308,4 +368,25 @@ func agentProgramElapsedMilliseconds(
                 .rounded()
         )
     )
+}
+
+public extension ProgramExecutionRecord {
+    /// What a model that called the program reads: the program's output on success, one
+    /// line otherwise. The record itself (input, steps with each tool's raw output, timings)
+    /// stays in the session log.
+    var modelText: String {
+        switch outcome {
+        case .succeeded:
+            guard let output else { return "completed" }
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            return (try? encoder.encode(output)).map { String(decoding: $0, as: UTF8.self) } ?? "completed"
+        case .failed:
+            return "failed: \(failure?.message ?? "the program failed")"
+        case .suspended:
+            return "suspended: waiting for the owner\(suspension.map { " (\($0.id))" } ?? "")"
+        case .interrupted:
+            return "interrupted\(failure.map { ": \($0.message)" } ?? "")"
+        }
+    }
 }

@@ -24,7 +24,7 @@ extension AgentLoop {
                 for: invocation.call,
                 disposition: invocation.result.isError ? .failed_execution : .executed,
                 to: &checkpoint,
-                summary: "native semantic capability invocation"
+                summary: Self.capabilitySummary(invocation.result, name: invocation.call.name)
             )
             finishToolBatch(on: &checkpoint)
         }

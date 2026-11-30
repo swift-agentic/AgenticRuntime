@@ -18,8 +18,14 @@ extension AgentLoop {
     ) async -> String? {
         guard let projection = checkpoint.lastAdvertisedCapabilities else { return nil }
         guard let target = projection.target(named: call.name) else {
+            let exposure = configuration.exposure
+            if exposure.route == .through {
+                // Discovery is not granted: everything is reached through the entry points.
+                let entries = exposure.entries.map(\.providerName).joined(separator: ", ")
+                return "'\(call.name)' is not called directly here: capabilities are reached "
+                    + "through \(entries), as your instructions describe."
+            }
             return "No capability named '\(call.name)' can be called here: find one with "
-                    + "\(Capabilities.Tools.Search.identifier.rawValue) or "
                     + "\(Capabilities.Tools.Search.identifier.rawValue), then read its contract with "
                     + "\(Capabilities.Tools.Inspect.identifier.rawValue)."
         }
