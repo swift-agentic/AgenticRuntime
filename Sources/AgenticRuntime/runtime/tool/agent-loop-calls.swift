@@ -281,6 +281,9 @@ extension AgentLoop {
                 journal: nil
             )
             let result = try await resolver.resolve(functionCall)
+            if let paused = try await suspendForProgramApproval(result, for: functionCall, checkpoint: &checkpoint) {
+                return .stop(paused)
+            }
             try await appendToolResult(
                 result,
                 for: functionCall,

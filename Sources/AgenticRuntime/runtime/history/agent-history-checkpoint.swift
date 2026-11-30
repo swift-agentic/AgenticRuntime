@@ -54,6 +54,9 @@ public extension AgentExecutor {
         /// fixed at its first request, rebuilt only by a compaction. Nil
         /// before the first.
         public var declared: [CapabilityReference]?
+        /// A program the model called that waits on the pending approval: the decision
+        /// resumes it from here, and its result answers the model's call.
+        public var suspendedProgram: AgentSuspendedProgram?
         public let startedAt: Date
         public var updatedAt: Date
 
@@ -83,6 +86,7 @@ public extension AgentExecutor {
             case capabilities
             case reportedCapabilities
             case declared
+            case suspendedProgram
             case startedAt
             case updatedAt
         }
@@ -193,6 +197,10 @@ public extension AgentExecutor {
                 [CapabilityReference].self,
                 forKey: .declared
             )
+            suspendedProgram = try container.decodeIfPresent(
+                AgentSuspendedProgram.self,
+                forKey: .suspendedProgram
+            )
             let decodedUpdatedAt = try container.decode(
                 Date.self,
                 forKey: .updatedAt
@@ -234,6 +242,7 @@ public extension AgentExecutor {
             ),
             reportedCapabilities: AgentCapabilityState.Snapshot? = nil,
             declared: [CapabilityReference]? = nil,
+            suspendedProgram: AgentSuspendedProgram? = nil,
             startedAt: Date = Date(),
             updatedAt: Date? = nil
         ) {
@@ -262,6 +271,7 @@ public extension AgentExecutor {
             self.capabilities = capabilities
             self.reportedCapabilities = reportedCapabilities
             self.declared = declared
+            self.suspendedProgram = suspendedProgram
             self.startedAt = startedAt
             self.updatedAt = updatedAt ?? startedAt
         }
@@ -374,5 +384,21 @@ private extension AgentRequest {
         settings.messages = []
         settings.tools = []
         return settings
+    }
+}
+
+/// A program the model called, suspended on an approval inside it.
+public struct AgentSuspendedProgram:
+    Sendable,
+    Codable,
+    Hashable
+{
+    /// The model's call of the program, answered once the program goes on.
+    public let call: FunctionCall.Reference
+    public let checkpoint: ProgramCheckpoint
+
+    public init(call: FunctionCall.Reference, checkpoint: ProgramCheckpoint) {
+        self.call = call
+        self.checkpoint = checkpoint
     }
 }

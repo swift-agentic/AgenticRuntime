@@ -20,6 +20,15 @@ extension AgentLoop {
         decision: ApprovalDecision,
         metadata: [String: String]
     ) async throws -> AgentExecutor.Result {
+        if let suspended = checkpoint.suspendedProgram {
+            return try await resumeProgramApproval(
+                checkpoint,
+                suspended: suspended,
+                decision: decision,
+                metadata: metadata
+            )
+        }
+
         var checkpoint = checkpoint
 
         guard let pendingApproval = checkpoint.resolvedSuspension?.pendingApproval else {

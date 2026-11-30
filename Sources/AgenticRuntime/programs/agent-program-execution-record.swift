@@ -384,7 +384,11 @@ public extension ProgramExecutionRecord {
         case .failed:
             return "failed: \(failure?.message ?? "the program failed")"
         case .suspended:
-            return "suspended: waiting for the owner\(suspension.map { " (\($0.id))" } ?? "")"
+            // What it waits on, so the model need not search the log for it.
+            if let pending = suspension?.pendingApproval {
+                return "suspended: \(pending.functionCall.name) needs the owner's approval (\(pending.preflight.summary)); nothing after it ran"
+            }
+            return "suspended: waiting for the owner\(suspension.map { " (\($0.reason.interactionKind.rawValue))" } ?? "")"
         case .interrupted:
             return "interrupted\(failure.map { ": \($0.message)" } ?? "")"
         }
