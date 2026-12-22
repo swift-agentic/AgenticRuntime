@@ -28,7 +28,7 @@ public actor AgentDelegation {
         }
     }
 
-    public struct Snapshot: Sendable {
+    public struct Snapshot: Sendable, Codable {
         public let session: Session
         public let phase: AgentExecutor.Phase?
         public let requestedScope: String?
