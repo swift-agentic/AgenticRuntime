@@ -22,6 +22,7 @@ public struct AgentStreamAccumulator: Sendable {
             )
 
         case .call(let functionCall):
+            partial.metadata[Self.callKey] = nil
             partial.functionCalls.append(
                 functionCall
             )
@@ -36,6 +37,29 @@ public struct AgentStreamAccumulator: Sendable {
 
         case .completed(let response):
             completedResponse = response
+
+        case .progress(let progress):
+            note(progress)
+        }
+    }
+
+    /// Kept in the partial response's metadata: shown while the response is
+    /// in flight, gone with it.
+    public static let thinkingKey = "thinking"
+    public static let callKey = "call_in_progress"
+    /// Characters of thinking kept: the newest, which is what a reader follows.
+    static let thinkingLimit = 4_000
+
+    private mutating func note(
+        _ progress: AgentStreamProgress
+    ) {
+        switch progress {
+        case .thinking(let text):
+            let whole = (partial.metadata[Self.thinkingKey] ?? "") + text
+            partial.metadata[Self.thinkingKey] = String(whole.suffix(Self.thinkingLimit))
+
+        case .call(let name, let characters):
+            partial.metadata[Self.callKey] = "\(name) · \(characters) characters"
         }
     }
 

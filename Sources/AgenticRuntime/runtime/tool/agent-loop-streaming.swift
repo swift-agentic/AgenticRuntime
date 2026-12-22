@@ -400,7 +400,7 @@ extension AgentLoop {
         )
 
         switch event {
-        case .messagedelta:
+        case .messagedelta, .progress:
             return
 
         case .call(let functionCall):
