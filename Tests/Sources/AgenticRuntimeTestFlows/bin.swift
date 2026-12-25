@@ -3,164 +3,160 @@ import TestFlows
 @main
 enum AgenticProgramRuntimeFlowTestMain {
     static func main() async {
-        await TestFlowCLI.run(
-            suite: AgenticProgramRuntimeFlowSuite.self
-        )
+        await TestFlowCLI.run(AgenticProgramRuntimeFlowSuite.suite)
     }
 }
 
-enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
-    static let title = "Agentic program runtime flow tests"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum AgenticProgramRuntimeFlowSuite {
+    static let suite = TestSuite("agentic-program-runtime", title: "Agentic program runtime flow tests", tests: [
+        Test(
             "usage-absorption-cost-tracker",
             tags: ["runtime", "usage", "pricing", "tokens", "migration"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runUsageAbsorptionCostTracker()
         },
-        TestFlow(
+        Test(
             "request-input-estimation",
             tags: ["runtime", "context", "pricing", "input-estimation"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runRequestInputEstimation()
         },
-        TestFlow(
+        Test(
             "instruction-selection",
             tags: ["runtime", "instructions", "catalog", "selection"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runInstructionSelection()
         },
-        TestFlow(
+        Test(
             "context-inference-preparation",
             tags: ["runtime", "context", "inference", "budget", "token-estimation"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextInferencePreparation()
         },
-        TestFlow(
+        Test(
             "context-evidence-resolution",
             tags: ["runtime", "context", "evidence", "session", "authorization"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextEvidenceResolution()
         },
-        TestFlow(
+        Test(
             "context-invocation-audit",
             tags: ["runtime", "context", "inference", "audit", "usage"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextInvocationAudit()
         },
-        TestFlow(
+        Test(
             "context-allocator-roles",
             tags: ["runtime", "context", "allocator", "roles", "models"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextAllocatorRoles()
         },
-        TestFlow(
+        Test(
             "context-dynamic-mode",
             tags: ["runtime", "context", "dynamic", "history", "checkpoint"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextDynamicMode()
         },
-        TestFlow(
+        Test(
             "context-usage",
             tags: ["runtime", "context", "usage", "cost"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runContextUsage()
         },
-        TestFlow(
+        Test(
             "checkpoint-snapshot",
             tags: ["runtime", "history", "checkpoint", "persistence"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runCheckpointSnapshot()
         },
-        TestFlow(
+        Test(
             "live-pricing-cache",
             tags: ["runtime", "pricing", "cache", "offline"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runLivePricingCache()
         },
-        TestFlow(
+        Test(
             "core-schemas",
             tags: ["runtime", "context", "capabilities", "schemas"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runCoreSchemas()
         },
-        TestFlow(
+        Test(
             "run-log",
             tags: ["runtime", "log", "persistence", "history"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runRunLog()
         },
-        TestFlow(
+        Test(
             "undeclared-capabilities",
             tags: ["runtime", "capabilities", "discovery", "cache"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runUndeclaredCapabilities()
         },
-        TestFlow(
+        Test(
             "compaction-payback",
             tags: ["runtime", "context", "compaction", "cache"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runCompactionPayback()
         },
-        TestFlow(
+        Test(
             "deferred-call",
             tags: ["runtime", "approval", "intents"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runDeferredCall()
         },
-        TestFlow(
+        Test(
             "deferral-fallback",
             tags: ["runtime", "approval", "intents"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runDeferralFallback()
         },
-        TestFlow(
+        Test(
             "result-budget",
             tags: ["runtime", "context", "log", "results"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runResultBudget()
         },
-        TestFlow(
+        Test(
             "malformed-arguments",
             tags: ["runtime", "tools"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runMalformedArguments()
         },
-        TestFlow(
+        Test(
             "delegated-staged-note",
             tags: ["runtime", "delegation", "mutations"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runDelegatedStagedNote()
         },
-        TestFlow(
+        Test(
             "context-compaction-projection",
             tags: ["runtime", "context", "compaction", "canonical"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runContextCompactionProjection()
         },
-        TestFlow("invocation-trace-projection", tags: ["runtime", "trace", "provenance"]) {
+        Test("invocation-trace-projection", tags: ["runtime", "trace", "provenance"]) {
             try AgenticProgramRuntimeFlowTesting.runInvocationTraceProjection()
         },
-        TestFlow("invocation-boundary-continuity", tags: ["runtime", "provenance", "resume"]) {
+        Test("invocation-boundary-continuity", tags: ["runtime", "provenance", "resume"]) {
             try AgenticProgramRuntimeFlowTesting.runInvocationBoundaryContinuity()
         },
-        TestFlow("invocation-provenance-contract", tags: ["runtime", "provenance"]) {
+        Test("invocation-provenance-contract", tags: ["runtime", "provenance"]) {
             try AgenticProgramRuntimeFlowTesting.runInvocationProvenanceContract()
         },
-        TestFlow("execution-trace-projection", tags: ["runtime", "trace", "tree"]) {
+        Test("execution-trace-projection", tags: ["runtime", "trace", "tree"]) {
             try AgenticProgramRuntimeFlowTesting.runExecutionTraceProjection()
         },
-        TestFlow("execution-trace-difference", tags: ["runtime", "trace", "difference"]) {
+        Test("execution-trace-difference", tags: ["runtime", "trace", "difference"]) {
             try AgenticProgramRuntimeFlowTesting.runExecutionTraceDifference()
         },
-        TestFlow("tool-observation-history", tags: ["runtime", "observations", "persistence"]) {
+        Test("tool-observation-history", tags: ["runtime", "observations", "persistence"]) {
             try AgenticProgramRuntimeFlowTesting.runToolObservationHistory()
         },
-        TestFlow("tool-source-impact", tags: ["runtime", "tools", "source-impact", "approval"]) {
+        Test("tool-source-impact", tags: ["runtime", "tools", "source-impact", "approval"]) {
             try AgenticProgramRuntimeFlowTesting.runToolSourceImpact()
         },
-        TestFlow(
+        Test(
             "agent-capability-state",
             tags: [
                 "agentic-runtime",
@@ -174,7 +170,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runAgentCapabilityState()
         },
-        TestFlow(
+        Test(
             "agent-realization",
             tags: [
                 "agentic-runtime",
@@ -189,49 +185,49 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runAgentRealization()
         },
-        TestFlow(
+        Test(
             "context-ambient-grant",
             tags: ["agentic-runtime", "agent", "realization", "context"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextAmbientGrant()
         },
-        TestFlow(
+        Test(
             "context-entry-message",
             tags: ["agentic-runtime", "context", "instructions"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextEntryMessage()
         },
-        TestFlow(
+        Test(
             "inference-installation",
             tags: ["agentic-runtime", "inference", "installation", "execution", "realization"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runInferenceInstallation()
         },
-        TestFlow(
+        Test(
             "agent-owned-capability-inventory-live-mutation",
             tags: ["agentic-runtime", "agent", "capabilities", "live", "installation"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runLiveCapabilityInventory()
         },
-        TestFlow(
+        Test(
             "capability-dispatch",
             tags: ["agentic-runtime", "capabilities", "inference", "authorization"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runCapabilityDispatch()
         },
-        TestFlow(
+        Test(
             "capability-contract-alignment",
             tags: ["agentic-runtime", "capabilities", "typed", "contract"]
         ) {
             try AgenticProgramRuntimeFlowTesting.runCapabilityContractAlignment()
         },
-        TestFlow(
+        Test(
             "model-capability-projection",
             tags: ["agentic-runtime", "capabilities", "projection", "model"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runModelCapabilityProjection()
         },
-        TestFlow(
+        Test(
             "runtime-diagnostics",
             tags: [
                 "agentic-runtime",
@@ -244,43 +240,43 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runRuntimeDiagnostics()
         },
-        TestFlow(
+        Test(
             "capability-exposure",
             tags: ["agentic-runtime", "capabilities", "exposure", "projection"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runCapabilityExposure()
         },
-        TestFlow(
+        Test(
             "agent-delegation-admission",
             tags: ["agentic-runtime", "delegation", "lineage", "authority", "limits"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runAgentDelegationAdmission()
         },
-        TestFlow(
+        Test(
             "steering",
             tags: ["agentic-runtime", "steering", "control"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runSteering()
         },
-        TestFlow(
+        Test(
             "context-change-event",
             tags: ["agentic-runtime", "context", "history"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextChangeEvent()
         },
-        TestFlow(
+        Test(
             "context-pause-and-compaction",
             tags: ["agentic-runtime", "context", "compaction"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runContextPauseAndCompaction()
         },
-        TestFlow(
+        Test(
             "agent-delegation-execution",
             tags: ["agentic-runtime", "delegation", "execution", "lineage"]
         ) {
             try await AgenticProgramRuntimeFlowTesting.runAgentDelegationExecution()
         },
-        TestFlow(
+        Test(
             "agent-invocation",
             tags: [
                 "agentic-runtime",
@@ -294,7 +290,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runAgentInvocation()
         },
-        TestFlow(
+        Test(
             "application-purpose-model-selection",
             tags: [
                 "agentic-runtime",
@@ -306,7 +302,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runApplicationPurposeModelSelection()
         },
-        TestFlow(
+        Test(
             "agent-authored-visible-capabilities-survive-runtime-launch",
             tags: [
                 "agentic-runtime",
@@ -320,7 +316,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runAuthoredVisibleCapabilitiesSurviveLaunch()
         },
-        TestFlow(
+        Test(
             "program-execution-record",
             tags: [
                 "agentic-runtime",
@@ -332,7 +328,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramExecutionRecord()
         },
-        TestFlow(
+        Test(
             "program-execution-failure-record",
             tags: [
                 "agentic-runtime",
@@ -344,7 +340,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramExecutionFailureRecord()
         },
-        TestFlow(
+        Test(
             "program-inference-execution-record",
             tags: [
                 "agentic-runtime",
@@ -357,7 +353,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramInferenceExecutionRecord()
         },
-        TestFlow(
+        Test(
             "program-inference-failure-recovery-evidence",
             tags: [
                 "agentic-runtime",
@@ -372,7 +368,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramInferenceFailureRecoveryEvidence()
         },
-        TestFlow(
+        Test(
             "model-invocation-transport",
             tags: [
                 "agentic-runtime",
@@ -385,7 +381,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runModelInvocationTransport()
         },
-        TestFlow(
+        Test(
             "model-invocation-streaming-completion",
             tags: [
                 "agentic-runtime",
@@ -398,7 +394,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runModelInvocationStreamingCompletion()
         },
-        TestFlow(
+        Test(
             "runtime-services-composition",
             tags: [
                 "agentic-runtime",
@@ -410,7 +406,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runRuntimeServicesComposition()
         },
-        TestFlow(
+        Test(
             "mode-model-selection-propagation",
             tags: [
                 "agentic-runtime",
@@ -422,7 +418,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runModeModelSelectionPropagation()
         },
-        TestFlow(
+        Test(
             "runtime-services-recording-propagation",
             tags: [
                 "agentic-runtime",
@@ -434,7 +430,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runRuntimeServicesRecordingPropagation()
         },
-        TestFlow(
+        Test(
             "application-program-installation",
             tags: [
                 "agentic-runtime",
@@ -448,7 +444,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runApplicationProgramInstallation()
         },
-        TestFlow(
+        Test(
             "application-installation-composition",
             tags: [
                 "agentic-runtime",
@@ -463,7 +459,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runApplicationInstallationComposition()
         },
-        TestFlow(
+        Test(
             "application-catalog-installation",
             tags: [
                 "agentic-runtime",
@@ -477,7 +473,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runApplicationCatalogInstallation()
         },
-        TestFlow(
+        Test(
             "application-gateway-availability",
             tags: [
                 "agentic-runtime",
@@ -490,7 +486,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runApplicationGatewayAvailability()
         },
-        TestFlow(
+        Test(
             "program-governed-tool-execution",
             tags: [
                 "agentic-runtime",
@@ -505,7 +501,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramGovernedToolExecution()
         },
-        TestFlow(
+        Test(
             "program-user-input-resume",
             tags: [
                 "agentic-runtime",
@@ -520,7 +516,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramUserInputResume()
         },
-        TestFlow(
+        Test(
             "program-approval-resume-replay",
             tags: [
                 "agentic-runtime",
@@ -535,7 +531,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramApprovalResumeReplay()
         },
-        TestFlow(
+        Test(
             "tool-observe-recovery",
             tags: [
                 "agentic-runtime",
@@ -548,7 +544,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runObserveToolRecovery()
         },
-        TestFlow(
+        Test(
             "tool-mutation-recovery",
             tags: [
                 "agentic-runtime",
@@ -561,7 +557,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runMutationToolRecovery()
         },
-        TestFlow(
+        Test(
             "tool-classification-propagation",
             tags: [
                 "agentic-runtime",
@@ -575,7 +571,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runToolClassificationPropagation()
         },
-        TestFlow(
+        Test(
             "workspace-access-lease-activation",
             tags: [
                 "agentic-runtime",
@@ -590,7 +586,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runWorkspaceAccessLeaseActivation()
         },
-        TestFlow(
+        Test(
             "settings-frame",
             tags: [
                 "agentic-runtime",
@@ -601,7 +597,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runSettingsFrame()
         },
-        TestFlow(
+        Test(
             "settings-template",
             tags: [
                 "agentic-runtime",
@@ -612,7 +608,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runSettingsTemplate()
         },
-        TestFlow(
+        Test(
             "settings-schema",
             tags: [
                 "agentic-runtime",
@@ -623,7 +619,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runSettingsSchema()
         },
-        TestFlow(
+        Test(
             "workspace-session-changes",
             tags: [
                 "agentic-runtime",
@@ -635,7 +631,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runWorkspaceSessionChanges()
         },
-        TestFlow(
+        Test(
             "program-caught-tool-failure-resume",
             tags: [
                 "agentic-runtime",
@@ -650,7 +646,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramCaughtToolFailureResume()
         },
-        TestFlow(
+        Test(
             "program-governed-tool-recovery",
             tags: [
                 "agentic-runtime",
@@ -664,7 +660,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runProgramGovernedToolRecovery()
         },
-        TestFlow(
+        Test(
             "malformed-clarify-tool-input-recovery",
             tags: [
                 "agentic-runtime",
@@ -677,7 +673,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runMalformedClarifyToolInputRecovery()
         },
-        TestFlow(
+        Test(
             "agent-run-limit-stop",
             tags: [
                 "agentic-runtime",
@@ -690,7 +686,7 @@ enum AgenticProgramRuntimeFlowSuite: TestFlowRegistry {
             try await AgenticProgramRuntimeFlowTesting
                 .runAgentRunLimitStop()
         },
-    ]
+    ])
 }
 
 enum AgenticProgramRuntimeFlowTesting {}
